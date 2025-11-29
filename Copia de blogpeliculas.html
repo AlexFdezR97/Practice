@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blog de Reseñas de Películas</title>
+  <style>
+      /* === ESTILOS GENERALES === */
+    body {
+      font-family: "Poppins", sans-serif;
+      background-color: #f8f9fa;
+      margin: 0;
+      padding: 0;
+    }
+
+    header {
+      background-color: #212529;
+      color: white;
+      text-align: center;
+      padding: 1.5rem 0;
+      font-size: 1.3rem;
+    }
+
+    .container {
+      max-width: 900px;
+      margin: 2rem auto;
+      padding: 0 1rem;
+    }
+
+    .movie {
+      background: white;
+      border-radius: 12px;
+      padding: 1.5rem;
+      margin-bottom: 2rem;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.1);
+      transition: transform 0.2s ease-in-out;
+    }
+
+    .movie:hover {
+      transform: translateY(-3px);
+    }
+
+    .movie h2 {
+      margin-top: 0;
+      color: #212529;
+    }
+
+    .rating {
+      margin: 0.5rem 0;
+    }
+
+    .rating span {
+      font-size: 1.8rem;
+      cursor: pointer;
+      color: #ccc;
+      transition: color 0.2s;
+    }
+
+    .rating span.active {
+      color: gold;
+    }
+
+    .comments {
+      margin-top: 1.5rem;
+    }
+
+    .comments textarea {
+      width: 100%;
+      padding: 0.7rem;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+      resize: none;
+    }
+
+    .comments button {
+      background: #212529;
+      color: white;
+      border: none;
+      padding: 0.6rem 1.2rem;
+      margin-top: 0.5rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .comments button:hover {
+      background: #343a40;
+    }
+
+    .comment-list {
+      margin-top: 1rem;
+      padding-left: 0;
+      list-style: none;
+    }
+
+    .comment-list li {
+      background: #f1f1f1;
+      padding: 0.7rem;
+      border-radius: 6px;
+      margin-bottom: 0.5rem;
+      word-wrap: break-word;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .stars-display {
+      color: gold;
+      font-size: 1.1rem;
+      margin-left: 10px;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    🎬 <strong>Blog de Reseñas de Películas</strong>
+  </header>
+
+  <div class="container">
+
+    <!-- PELÍCULA 1 -->
+    <div class="movie" data-id="inception">
+      <h2>Inception (El Origen)</h2>
+      <p><strong>Director:</strong> Christopher Nolan</p>
+      <p>Una historia sobre los sueños, la realidad y el poder de la mente humana.</p>
+      
+      <div class="rating" data-rating="0">
+        <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+      </div>
+
+      <div class="comments">
+        <h3>Comentarios</h3>
+        <textarea placeholder="Escribe tu comentario..."></textarea><br />
+        <button>Enviar</button>
+        <ul class="comment-list"></ul>
+      </div>
+    </div>
+
+    <!-- PELÍCULA 2 -->
+    <div class="movie" data-id="interstellar">
+      <h2>Interstellar</h2>
+      <p><strong>Director:</strong> Christopher Nolan</p>
+      <p>Una travesía épica a través del espacio y el tiempo para salvar a la humanidad.</p>
+      
+      <div class="rating" data-rating="0">
+        <span>★</span><span>★</span><span>★</span><span>★</span><span>★</span>
+      </div>
+
+      <div class="comments">
+        <h3>Comentarios</h3>
+        <textarea placeholder="Escribe tu comentario..."></textarea><br />
+        <button>Enviar</button>
+        <ul class="comment-list"></ul>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // === FUNCIONALIDAD DE ESTRELLAS ===
+    document.querySelectorAll(".rating").forEach((ratingDiv) => {
+      const stars = ratingDiv.querySelectorAll("span");
+
+      stars.forEach((star, index) => {
+        star.addEventListener("click", () => {
+          const ratingValue = index + 1;
+          ratingDiv.setAttribute("data-rating", ratingValue);
+          stars.forEach((s, i) => {
+            s.classList.toggle("active", i < ratingValue);
+          });
+        });
+      });
+    });
+
+    // === CARGAR DATOS GUARDADOS ===
+    window.addEventListener("load", () => {
+      const savedData = JSON.parse(localStorage.getItem("movieReviews") || "{}");
+      document.querySelectorAll(".movie").forEach((movie) => {
+        const id = movie.dataset.id;
+        const commentList = movie.querySelector(".comment-list");
+        const ratingDiv = movie.querySelector(".rating");
+        const stars = ratingDiv.querySelectorAll("span");
+
+        // Restaurar comentarios
+        if (savedData[id]) {
+          savedData[id].forEach(({ text, stars: rating }) => {
+            const li = document.createElement("li");
+            li.innerHTML = `<span>${text}</span><span class="stars-display">${"★".repeat(rating)}</span>`;
+            commentList.appendChild(li);
+          });
+        }
+
+        // Restaurar calificación visual (última usada)
+        const lastRating = savedData[id]?.[savedData[id].length - 1]?.stars || 0;
+        if (lastRating) {
+          ratingDiv.setAttribute("data-rating", lastRating);
+          stars.forEach((s, i) => s.classList.toggle("active", i < lastRating));
+        }
+      });
+    });
+
+    // === FUNCIONALIDAD DE COMENTARIOS ===
+    document.querySelectorAll(".movie").forEach((movie) => {
+      const textarea = movie.querySelector("textarea");
+      const button = movie.querySelector("button");
+      const commentList = movie.querySelector(".comment-list");
+      const ratingDiv = movie.querySelector(".rating");
+      const id = movie.dataset.id;
+
+      button.addEventListener("click", () => {
+        const text = textarea.value.trim();
+        const rating = parseInt(ratingDiv.getAttribute("data-rating")) || 0;
+
+        if (text !== "" && rating > 0) {
+          const li = document.createElement("li");
+          li.innerHTML = `<span>${text}</span><span class="stars-display">${"★".repeat(rating)}</span>`;
+          commentList.appendChild(li);
+
+          // Guardar en localStorage
+          const savedData = JSON.parse(localStorage.getItem("movieReviews") || "{}");
+          if (!savedData[id]) savedData[id] = [];
+          savedData[id].push({ text, stars: rating });
+          localStorage.setItem("movieReviews", JSON.stringify(savedData));
+
+          textarea.value = "";
+        } else {
+          alert("Por favor escribe un comentario y selecciona una calificación ⭐");
+        }
+      });
+    });
+  </script>
+</body>
+</html>
