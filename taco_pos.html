@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>POS Taco Island</title>
+    <style>
+        /* ESTILOS CSS (Diseño Visual) */
+        :root {
+            --primary: #4ECDC4; /* Color del menu - Azul Cyan */
+            --secondary: #FF6B6B; /* Color Salmon */
+            --accent: #FFE66D; /* Amarillo */
+            --dark: #292F36;
+            --light: #F7FFF7;
+        }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #f0f0f0; display: flex; height: 100vh; overflow: hidden;}
+        
+        /* PANTALLA DE LOGIN */
+        #login-screen {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--primary); display: flex; justify-content: center; align-items: center; z-index: 100;
+        }
+        .login-box { background: white; padding: 40px; border-radius: 10px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+        input[type="password"] { font-size: 24px; padding: 10px; width: 150px; text-align: center; margin-bottom: 20px; }
+        
+        /* INTERFAZ PRINCIPAL */
+        #app-container { display: none; width: 100%; height: 100%; }
+        
+        /* BARRA LATERAL (Navegación) */
+        .sidebar { width: 250px; background: var(--dark); color: white; display: flex; flex-direction: column; padding: 20px; }
+        .sidebar h2 { color: var(--accent); margin-bottom: 40px; }
+        .menu-btn { padding: 15px; background: none; border: none; color: white; text-align: left; font-size: 18px; cursor: pointer; border-bottom: 1px solid #444; }
+        .menu-btn:hover { background: #444; }
+        .user-info { margin-top: auto; font-size: 14px; color: #aaa; }
+
+        /* ÁREA DE CONTENIDO */
+        .main-content { flex: 1; padding: 20px; overflow-y: auto; position: relative; }
+        
+        /* VISTA DE MESAS */
+        .tables-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px; }
+        .table-card { 
+            background: white; height: 150px; border-radius: 10px; display: flex; flex-direction: column; 
+            justify-content: center; align-items: center; cursor: pointer; border: 2px solid #ddd; transition: 0.3s;
+        }
+        .table-card.occupied { background: var(--secondary); color: white; border-color: var(--secondary); }
+        .table-card:hover { transform: translateY(-5px); shadow: 0 5px 15px rgba(0,0,0,0.1); }
+
+        /* VISTA DE PEDIDO (POS) */
+        #pos-view { display: none; height: 100%; }
+        .pos-layout { display: flex; height: 100%; gap: 20px; }
+        .menu-section { flex: 2; overflow-y: auto; }
+        .ticket-section { flex: 1; background: white; padding: 20px; border-radius: 10px; display: flex; flex-direction: column; }
+        
+        .category-title { color: var(--dark); border-bottom: 2px solid var(--primary); padding-bottom: 5px; margin-top: 20px; }
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; margin-top: 10px; }
+        .product-btn { 
+            background: white; border: 1px solid var(--primary); padding: 15px; border-radius: 8px; 
+            cursor: pointer; text-align: center; transition: 0.2s;
+        }
+        .product-btn:hover { background: var(--primary); color: white; }
+        .product-price { font-weight: bold; display: block; margin-top: 5px; }
+
+        /* TICKET */
+        .ticket-items { flex: 1; overflow-y: auto; border-bottom: 2px dashed #ccc; margin-bottom: 10px; }
+        .ticket-item { display: flex; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
+        .total-display { font-size: 24px; font-weight: bold; text-align: right; margin-bottom: 20px; }
+        .action-btn { width: 100%; padding: 15px; font-size: 18px; border: none; border-radius: 5px; cursor: pointer; margin-bottom: 10px; color: white; }
+        .btn-green { background: #28a745; }
+        .btn-red { background: var(--secondary); }
+
+        /* MODAL DE PAGO */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); justify-content: center; align-items: center; }
+        .modal-content { background: white; padding: 30px; border-radius: 10px; text-align: center; width: 300px; }
+        .payment-btn { width: 100%; padding: 10px; margin: 5px 0; cursor: pointer; font-size: 16px; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <div class="login-box">
+            <img src="https://cdn-icons-png.flaticon.com/512/3081/3081840.png" width="80" alt="Taco Island">
+            <h2>Taco Island POS</h2>
+            <p>Ingresa tu PIN</p>
+            <input type="password" id="pin-input" placeholder="****" maxlength="4">
+            <br><br>
+            <button class="action-btn btn-green" onclick="verificarPin()">Entrar</button>
+            <p style="font-size: 12px; color: #666; margin-top: 20px;">
+                Pines demo:<br>Mesero: 1111 | Cajero: 2222 | Manager: 9999
+            </p>
+        </div>
+    </div>
+
+    <div id="app-container">
+        <div class="sidebar">
+            <h2>🌮 Taco Island</h2>
+            <button class="menu-btn" onclick="mostrarMesas()">🏠 Mesas</button>
+            <button class="menu-btn" onclick="mostrarReporte()" id="btn-reporte" style="display:none">📊 Reportes</button>
+            <button class="menu-btn" onclick="logout()" style="margin-top: 20px; color: #ff6b6b;">🚪 Salir</button>
+            <div class="user-info" id="user-display">Usuario: ---</div>
+        </div>
+
+        <div class="main-content">
+            <div id="tables-view">
+                <h1>Selecciona una Mesa</h1>
+                <div class="tables-grid" id="grid-mesas">
+                    </div>
+            </div>
+
+            <div id="pos-view">
+                <div class="pos-layout">
+                    <div class="menu-section" id="menu-conteiner">
+                       
+                    </div>
+
+                    <div class="ticket-section">
+                        <h3>Mesa <span id="current-table-num">--</span></h3>
+                        <div class="ticket-items" id="ticket-list">
+                            </div>
+                        <div class="total-display">Total: $<span id="total-amount">0.00</span></div>
+                        <button class="action-btn btn-green" id="btn-cobrar" onclick="abrirCobro()">💵 Cobrar</button>
+                        <button class="action-btn btn-red" onclick="mostrarMesas()">🔙 Volver</button>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="reports-view" style="display:none;">
+                <h1>Reporte del Día</h1>
+                <div style="background: white; padding: 20px; border-radius: 10px;">
+                    <h3>Ventas Totales: $<span id="report-total">0.00</span></h3>
+                    <h3>Mesas Cerradas: <span id="report-count">0</span></h3>
+                    <hr>
+                    <h4>Historial de pagos:</h4>
+                    <ul id="historial-pagos"></ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="payment-modal" class="modal">
+        <div class="modal-content">
+            <h2>Cobrar Mesa</h2>
+            <h1 style="color: var(--primary)">$<span id="modal-total">0.00</span></h1>
+            <p>Selecciona método de pago:</p>
+            <button class="payment-btn" style="background: #81c784;" onclick="procesarPago('Efectivo')">💵 Efectivo</button>
+            <button class="payment-btn" style="background: #64b5f6;" onclick="procesarPago('Tarjeta')">💳 Tarjeta</button>
+            <button class="payment-btn" style="background: #e57373;" onclick="cerrarModal()">Cancelar</button>
+        </div>
+    </div>
+
+    <script>
+        // --- 1. DATOS (BASE DE DATOS) ---
+        const usuarios = [
+            { nombre: "Juan (Mesero)", pin: "1111", rol: "mesero" },
+            { nombre: "Ana (Cajero)", pin: "2222", rol: "cajero" },
+            { nombre: "Carlos (Manager)", pin: "9999", rol: "manager" }
+        ];
+
+        const menuItems = [
+            { id: 1, nombre: "Tacos Camarón (4)", precio: 125, cat: "Tacos" },
+            { id: 2, nombre: "Tacos Arrachera (4)", precio: 130, cat: "Tacos" },
+            { id: 3, nombre: "Tacos Gobernador (4)", precio: 135, cat: "Tacos" },
+            { id: 4, nombre: "Tacos Marlín (4)", precio: 125, cat: "Tacos" },
+            { id: 5, nombre: "Tacos Pescado (4)", precio: 120, cat: "Tacos" },
+            { id: 6, nombre: "Tacos Combinados (4)", precio: 135, cat: "Tacos" },
+            { id: 10, nombre: "Hamb. Camarón", precio: 130, cat: "Hamburguesas" },
+            { id: 11, nombre: "Hamb. Sirloin", precio: 130, cat: "Hamburguesas" },
+            { id: 12, nombre: "Hamb. Mar y Tierra", precio: 140, cat: "Hamburguesas" },
+            { id: 13, nombre: "Hamb. Pollo", precio: 125, cat: "Hamburguesas" },
+            { id: 14, nombre: "Hamb. Sencilla", precio: 115, cat: "Hamburguesas" },
+            { id: 15, nombre: "Hamb. Especial", precio: 135, cat: "Hamburguesas" },
+            { id: 20, nombre: "Quesadilla Camarón", precio: 120, cat: "Quesadillas" },
+            { id: 21, nombre: "Quesadilla Arrachera", precio: 120, cat: "Quesadillas" },
+            { id: 23, nombre: "Quesadilla Combinada", precio: 130, cat: "Quesadillas" },
+            { id: 30, nombre: "Nuggets Pollo", precio: 95, cat: "Extras" },
+            { id: 31, nombre: "Aros Cebolla", precio: 70, cat: "Extras" },
+            { id: 32, nombre: "Papas Prep.", precio: 70, cat: "Extras" },
+            { id: 33, nombre: "Papas Sencillas", precio: 60, cat: "Extras" },
+            { id: 34, nombre: "Güerito Queso", precio: 25, cat: "Extras" },
+            { id: 35, nombre: "Güerito Marlín", precio: 30, cat: "Extras" },
+            { id: 36, nombre: "Camarones Coco (6)", precio: 125, cat: "Extras" },
+            { id: 37, nombre: "Camarones Coco (12)", precio: 195, cat: "Extras" },
+            { id: 40, nombre: "Limonada", precio: 55, cat: "Bebidas" },
+            { id: 41, nombre: "Refresco", precio: 25, cat: "Bebidas" },
+            { id: 42, nombre: "Agua Natural", precio: 20, cat: "Bebidas" },
+            { id: 50, nombre: "Flan", precio: 45, cat: "Postre" }
+        ];
+
+        // --- CARGAR DATOS GUARDADOS ---
+        let mesas = JSON.parse(localStorage.getItem('taco_mesas')) || Array(10).fill().map((_, i) => ({ id: i + 1, ocupada: false, items: [] }));
+        let ventasDelDia = JSON.parse(localStorage.getItem('taco_ventas')) || [];
+        let usuarioActual = null;
+        let mesaSeleccionada = null;
+
+        function guardarTodo() {
+            localStorage.setItem('taco_mesas', JSON.stringify(mesas));
+            localStorage.setItem('taco_ventas', JSON.stringify(ventasDelDia));
+        }
+
+        // --- LISTENER PARA ENTER ---
+        document.getElementById('pin-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                verificarPin();
+            }
+        });
+
+        // --- 2. LÓGICA DE LOGIN ---
+        function verificarPin() {
+            const input = document.getElementById('pin-input').value;
+            const user = usuarios.find(u => u.pin === input);
+
+            if (user) {
+                usuarioActual = user;
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('app-container').style.display = 'flex';
+                document.getElementById('user-display').textContent = `${user.nombre} (${user.rol})`;
+                
+                if(user.rol === 'manager') document.getElementById('btn-reporte').style.display = 'block';
+                
+                inicializarApp();
+            } else {
+                alert("PIN Incorrecto");
+                document.getElementById('pin-input').value = '';
+            }
+        }
+
+        function logout() {
+            location.reload();
+        }
+
+        // --- 3. GESTIÓN DE MESAS ---
+        function inicializarApp() {
+            renderizarMesas();
+            renderizarMenu();
+        }
+
+        function renderizarMesas() {
+            const grid = document.getElementById('grid-mesas');
+            grid.innerHTML = '';
+            mesas.forEach(mesa => {
+                const card = document.createElement('div');
+                card.className = `table-card ${mesa.ocupada ? 'occupied' : ''}`;
+                const totalMesa = calcularTotalMesa(mesa);
+                card.innerHTML = `
+                    <h2>Mesa ${mesa.id}</h2>
+                    <p>${mesa.ocupada ? '$' + totalMesa.toFixed(2) : 'Libre'}</p>
+                    ${mesa.ocupada ? `<small>${mesa.items.length} items</small>` : ''}
+                `;
+                card.onclick = () => abrirMesa(mesa.id);
+                grid.appendChild(card);
+            });
+            document.getElementById('tables-view').style.display = 'block';
+            document.getElementById('pos-view').style.display = 'none';
+            document.getElementById('reports-view').style.display = 'none';
+        }
+
+        function abrirMesa(id) {
+            mesaSeleccionada = mesas.find(m => m.id === id);
+            if (!mesaSeleccionada.ocupada) {
+                mesaSeleccionada.ocupada = true; 
+                guardarTodo();
+            }
+            document.getElementById('tables-view').style.display = 'none';
+            document.getElementById('pos-view').style.display = 'block';
+            document.getElementById('current-table-num').textContent = id;
+            actualizarTicket();
+        }
+
+        // --- 4. PUNTO DE VENTA Y MENÚ ---
+        function renderizarMenu() {
+            const container = document.getElementById('menu-conteiner');
+            
+            // CORRECCIÓN: Limpiamos el contenedor antes de dibujar para evitar que salga vacío
+            container.innerHTML = ''; 
+
+            const categorias = [...new Set(menuItems.map(item => item.cat))];
+
+            categorias.forEach(cat => {
+                const title = document.createElement('h3');
+                title.className = 'category-title';
+                title.textContent = cat;
+                container.appendChild(title);
+
+                const grid = document.createElement('div');
+                grid.className = 'product-grid';
+
+                menuItems.filter(i => i.cat === cat).forEach(prod => {
+                    const btn = document.createElement('div');
+                    btn.className = 'product-btn';
+                    btn.innerHTML = `
+                        ${prod.nombre}
+                        <span class="product-price">$${prod.precio}</span>
+                    `;
+                    btn.onclick = () => agregarProducto(prod);
+                    grid.appendChild(btn);
+                });
+                container.appendChild(grid);
+            });
+        }
+
+        function agregarProducto(producto) {
+            mesaSeleccionada.items.push(producto);
+            guardarTodo();
+            actualizarTicket();
+        }
+
+        function actualizarTicket() {
+            const list = document.getElementById('ticket-list');
+            list.innerHTML = '';
+            mesaSeleccionada.items.forEach((item, index) => {
+                const row = document.createElement('div');
+                row.className = 'ticket-item';
+                row.innerHTML = `
+                    <span>${item.nombre}</span>
+                    <span>$${item.precio} <span style="color:red; cursor:pointer" onclick="eliminarProducto(${index})">X</span></span>
+                `;
+                list.appendChild(row);
+            });
+
+            const total = calcularTotalMesa(mesaSeleccionada);
+            document.getElementById('total-amount').textContent = total.toFixed(2);
+        }
+
+        function eliminarProducto(index) {
+            mesaSeleccionada.items.splice(index, 1);
+            guardarTodo();
+            actualizarTicket();
+        }
+
+        function calcularTotalMesa(mesa) {
+            return mesa.items.reduce((sum, item) => sum + item.precio, 0);
+        }
+
+        // --- 5. COBRO Y CIERRE ---
+        function abrirCobro() {
+            if (usuarioActual.rol === 'mesero') {
+                alert("Solo Cajeros y Managers pueden cerrar cuentas.");
+                return;
+            }
+            
+            const total = calcularTotalMesa(mesaSeleccionada);
+            if (total === 0) {
+                alert("Mesa vacía");
+                return;
+            }
+
+            document.getElementById('modal-total').textContent = total.toFixed(2);
+            document.getElementById('payment-modal').style.display = 'flex';
+        }
+
+        function cerrarModal() {
+            document.getElementById('payment-modal').style.display = 'none';
+        }
+
+        function procesarPago(metodo) {
+            const total = calcularTotalMesa(mesaSeleccionada);
+            
+            ventasDelDia.push({
+                mesa: mesaSeleccionada.id,
+                total: total,
+                metodo: metodo,
+                cajero: usuarioActual.nombre,
+                hora: new Date().toLocaleTimeString()
+            });
+
+            mesaSeleccionada.items = [];
+            mesaSeleccionada.ocupada = false;
+            
+            guardarTodo();
+            
+            alert(`¡Cobrado con éxito en ${metodo}!`);
+            cerrarModal();
+            renderizarMesas(); 
+        }
+
+        // --- 6. REPORTES ---
+        function mostrarReporte() {
+            document.getElementById('tables-view').style.display = 'none';
+            document.getElementById('pos-view').style.display = 'none';
+            document.getElementById('reports-view').style.display = 'block';
+
+            const totalVentas = ventasDelDia.reduce((sum, v) => sum + v.total, 0);
+            document.getElementById('report-total').textContent = totalVentas.toFixed(2);
+            document.getElementById('report-count').textContent = ventasDelDia.length;
+
+            const lista = document.getElementById('historial-pagos');
+            lista.innerHTML = '';
+            
+            [...ventasDelDia].reverse().forEach(v => {
+                const li = document.createElement('li');
+                li.textContent = `Mesa ${v.mesa} - $${v.total.toFixed(2)} (${v.metodo}) - ${v.hora} (Cobró: ${v.cajero})`;
+                lista.appendChild(li);
+            });
+
+            const btnLimpiar = document.createElement('button');
+            btnLimpiar.textContent = "Cerrar Caja (Borrar historial)";
+            btnLimpiar.style.marginTop = "20px";
+            btnLimpiar.className = "action-btn btn-red";
+            btnLimpiar.onclick = cerrarCajaDiaria;
+            lista.appendChild(btnLimpiar);
+        }
+
+        function cerrarCajaDiaria() {
+            if(confirm("¿Estás seguro de hacer el Cierre de Caja? Esto borrará el historial de ventas de hoy.")) {
+                ventasDelDia = [];
+                guardarTodo();
+                mostrarReporte();
+            }
+        }
+
+        function mostrarMesas() {
+            document.getElementById('reports-view').style.display = 'none';
+            renderizarMesas();
+        }
+    </script>
+</body>
+</html>
